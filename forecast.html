@@ -2375,36 +2375,22 @@
                 
                 if (dayHours.length > 0) {
                     const date = dayHours[0].time;
-                    const isToday = i === 0;
+                    const isToday = date.toDateString() === todayString;
                     
                     let lowTemp = null;
                     const lowTempHours = [];
                     
-                    if (isToday && isPast5PM) {
-                        hourlyData.forEach((hour) => {
-                            const hourTime = hour.time;
-                            if (hourTime >= now) {
-                                const tomorrowMorning = new Date(now);
-                                tomorrowMorning.setDate(tomorrowMorning.getDate() + 1);
-                                tomorrowMorning.setHours(9, 0, 0, 0);
-                                if (hourTime < tomorrowMorning) {
-                                    lowTempHours.push(hour);
-                                }
-                            }
-                        });
-                    } else {
-                        hourlyData.forEach((hour) => {
-                            const hourTime = hour.time;
-                            const hourOfDay = hourTime.getHours();
-                            const dayDiff = Math.floor((hourTime - date) / (24 * 60 * 60 * 1000));
-                            
-                            if (dayDiff === 0 && hourOfDay >= 15) {
-                                lowTempHours.push(hour);
-                            } else if (dayDiff === 1 && hourOfDay < 9) {
-                                lowTempHours.push(hour);
-                            }
-                        });
-                    }
+                    const overnightStart = isToday && isPast5PM
+                        ? now
+                        : new Date(date.getFullYear(), date.getMonth(), date.getDate(), 15, 0, 0, 0);
+                    const overnightEnd = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 9, 0, 0, 0);
+
+                    hourlyData.forEach((hour) => {
+                        const hourTime = hour.time;
+                        if (hourTime >= overnightStart && hourTime < overnightEnd) {
+                            lowTempHours.push(hour);
+                        }
+                    });
                     
                     const hoursForLow = lowTempHours.length > 0 ? lowTempHours : dayHours;
                     const lowTemps = hoursForLow.map(h => h.temperature).filter(t => t !== null);
